@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>公司物资统计管理系统</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-light: #dbeafe;
+    --primary-dark: #1d4ed8;
+    --success: #16a34a;
+    --warning: #f59e0b;
+    --danger: #dc2626;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-600: #4b5563;
+    --gray-700: #374151;
+    --gray-800: #1f2937;
+    --gray-900: #111827;
+    --radius: 10px;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+    --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--gray-100);
+    color: var(--gray-800);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #fff;
+    padding: 16px 0;
+    box-shadow: var(--shadow-md);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .header h1 { font-size: 18px; font-weight: 700; }
+  .header .subtitle { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+  .header-actions { display:flex; gap:8px; align-items:center; }
+  .conn-status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    background: rgba(255,255,255,0.15);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+  .conn-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    animation: pulse 2s infinite;
+  }
+  .conn-dot.off { background: #f87171; animation: none; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 14px;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-primary { background: #fff; color: var(--primary); }
+  .btn-primary:hover { background: var(--gray-100); transform: translateY(-1px); }
+  .btn-blue { background: var(--primary); color: #fff; }
+  .btn-blue:hover { background: var(--primary-dark); transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--gray-600); border: 1px solid var(--gray-300); }
+  .btn-ghost:hover { background: var(--gray-50); }
+  .btn-sm { padding: 5px 12px; font-size: 13px; }
+  .btn-icon {
+    width: 32px; height: 32px;
+    padding: 0; justify-content: center;
+    border-radius: 8px; border: 1px solid var(--gray-200);
+    background: #fff; color: var(--gray-600);
+    cursor: pointer; transition: all 0.2s;
+    display: inline-flex; align-items: center; font-size: 14px;
+  }
+  .btn-icon:hover { background: var(--gray-50); color: var(--primary); border-color: var(--primary-light); }
+  .btn-icon.danger:hover { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+
+  /* Container */
+  .container { max-width: 1280px; margin: 0 auto; padding: 16px; }
+
+  /* Stats Cards */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: #fff;
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--gray-200);
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .stat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  .stat-card.active { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+  .stat-card .stat-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    margin-bottom: 8px;
+  }
+  .stat-card .stat-label { font-size: 12px; color: var(--gray-500); font-weight: 500; }
+  .stat-card .stat-value { font-size: 22px; font-weight: 700; color: var(--gray-900); margin-top: 2px; }
+  .stat-card .stat-sub { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+
+  .cat-wj { background:#eff6ff; color:#2563eb; }
+  .cat-dz { background:#f0fdf4; color:#16a34a; }
+  .cat-zy { background:#fef3c7; color:#d97706; }
+  .cat-hc { background:#fce7f3; color:#db2777; }
+  .cat-qj { background:#ccfbf1; color:#0d9488; }
+  .cat-af { background:#fee2e2; color:#dc2626; }
+  .cat-cw { background:#f3e8ff; color:#9333ea; }
+  .cat-wl { background:#e0e7ff; color:#4f46e5; }
+  .cat-all { background:#f1f5f9; color:#475569; }
+
+  /* Toolbar */
+  .toolbar {
+    background: #fff;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--gray-200);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .search-box { flex: 1; min-width: 180px; position: relative; }
+  .search-box input {
+    width: 100%;
+    padding: 8px 12px 8px 34px;
+    border: 1px solid var(--gray-300);
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: border 0.2s;
+  }
+  .search-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+  .search-box .search-icon {
+    position: absolute; left: 10px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--gray-400); font-size: 14px;
+  }
+  select {
+    padding: 8px 12px;
+    border: 1px solid var(--gray-300);
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    background: #fff;
+    cursor: pointer;
+  }
+  select:focus { border-color: var(--primary); }
+
+  /* Table */
+  .table-wrap {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--gray-200);
+    overflow: hidden;
+  }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  thead { background: var(--gray-50); }
+  th {
+    text-align: left;
+    padding: 10px 14px;
+    font-weight: 600;
+    color: var(--gray-600);
+    font-size: 13px;
+    border-bottom: 1px solid var(--gray-200);
+    white-space: nowrap;
+  }
+  th.clickable { cursor: pointer; user-select: none; }
+  th.clickable:hover { color: var(--primary); }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--gray-100);
+    color: var(--gray-700);
+  }
+  tbody tr { transition: background 0.15s; }
+  tbody tr:hover { background: var(--gray-50); }
+  tbody tr:last-child td { border-bottom: none; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+  }
+  .num-cell {
+    font-family: "SF Mono", "Fira Code", monospace;
+    font-weight: 600;
+    color: var(--primary);
+    letter-spacing: 0.3px;
+  }
+  .stock-low { color: var(--danger); font-weight: 600; }
+  .stock-ok { color: var(--success); }
+  .stock-warn { color: var(--warning); font-weight: 600; }
+  .empty-row td {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--gray-400);
+  }
+  .empty-row .empty-icon { font-size: 42px; margin-bottom: 10px; }
+
+  /* Loading */
+  .loading-overlay {
+    position: fixed; inset: 0;
+    background: rgba(255,255,255,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    font-size: 16px;
+    color: var(--primary);
+  }
+  .loading-overlay.show { display: flex; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+  }
+  .modal-overlay.show { display: flex; animation: fadeIn 0.2s; }
+  .modal {
+    background: #fff;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+    animation: slideUp 0.25s;
+  }
+  .modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--gray-200);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-header h2 { font-size: 17px; font-weight: 700; }
+  .modal-close {
+    width: 30px; height: 30px;
+    border: none; background: transparent;
+    font-size: 18px; color: var(--gray-400);
+    cursor: pointer; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .modal-close:hover { background: var(--gray-100); color: var(--gray-600); }
+  .modal-body { padding: 20px; }
+  .modal-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--gray-200);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .form-group { margin-bottom: 14px; }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray-600);
+    margin-bottom: 5px;
+  }
+  .form-group label .required { color: var(--danger); }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--gray-300);
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: border 0.2s;
+    font-family: inherit;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+  }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-hint { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+  .num-preview {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: monospace;
+    font-weight: 700;
+    font-size: 14px;
+    display: inline-block;
+  }
+
+  /* Toast */
+  .toast-container {
+    position: fixed;
+    top: 16px; right: 16px;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toast {
+    background: #fff;
+    border-radius: 8px;
+    padding: 10px 16px;
+    box-shadow: var(--shadow-lg);
+    border-left: 4px solid var(--success);
+    font-size: 14px;
+    font-weight: 500;
+    animation: slideInRight 0.3s;
+    min-width: 200px;
+    max-width: 320px;
+  }
+  .toast.error { border-left-color: var(--danger); }
+  .toast.info { border-left-color: var(--primary); }
+
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+  @keyframes slideInRight { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+
+  .footer-info {
+    text-align: center;
+    padding: 16px;
+    color: var(--gray-400);
+    font-size: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .form-row { grid-template-columns: 1fr; }
+    .header h1 { font-size: 16px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .stat-card .stat-value { font-size: 18px; }
+    th, td { padding: 8px 10px; font-size: 13px; }
+  }
+
+  /* Pagination */
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-top: 1px solid var(--gray-100);
+    font-size: 13px;
+    color: var(--gray-500);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pagination-info { display: flex; align-items: center; gap: 6px; }
+  .pagination-btns { display: flex; gap: 4px; }
+  .page-btn {
+    padding: 4px 10px;
+    border: 1px solid var(--gray-200);
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--gray-600);
+    transition: all 0.15s;
+  }
+  .page-btn:hover:not(:disabled) { background: var(--gray-50); border-color: var(--primary); color: var(--primary); }
+  .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <h1>📦 公司物资统计管理系统</h1>
+      <div class="subtitle">多人实时同步 · 手机电脑通用</div>
+    </div>
+    <div class="header-actions">
+      <div class="conn-status"><span class="conn-dot" id="connDot"></span><span id="connText">已连接</span></div>
+      <button class="btn btn-primary" onclick="exportData()">📥 导出</button>
+      <button class="btn btn-primary" onclick="openAddModal()">➕ 添加</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <div class="toolbar">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="搜索编号、名称、位置..." oninput="renderTable()">
+    </div>
+    <select id="filterCategory" onchange="renderTable()">
+      <option value="">全部分类</option>
+    </select>
+    <select id="filterStatus" onchange="renderTable()">
+      <option value="">全部状态</option>
+      <option value="ok">✅ 充足</option>
+      <option value="warn">⚠️ 偏低</option>
+      <option value="low">🔴 不足</option>
+    </select>
+    <button class="btn btn-ghost btn-sm" onclick="resetFilters()">重置</button>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="clickable" onclick="sortBy('id')">编号 <span class="sort-icon">↕</span></th>
+            <th class="clickable" onclick="sortBy('name')">名称 <span class="sort-icon">↕</span></th>
+            <th>分类</th>
+            <th class="clickable" onclick="sortBy('stock')">库存 <span class="sort-icon">↕</span></th>
+            <th>单位</th>
+            <th>位置</th>
+            <th>状态</th>
+            <th>备注</th>
+            <th style="text-align:center">操作</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+  <div class="footer-info">
+    数据实时云端同步 · 编号规则：分类代码 + 三位序号（如 WJ-001）
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">添加物资</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>物资分类 <span class="required">*</span></label>
+        <select id="f_category" onchange="updateNumPreview()">
+          <option value="">请选择分类</option>
+        </select>
+        <div class="form-hint" style="margin-top:6px;">
+          预计编号: <span class="num-preview" id="numPreview">—</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>物资名称 <span class="required">*</span></label>
+        <input type="text" id="f_name" placeholder="如：黑色中性笔">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>库存数量 <span class="required">*</span></label>
+          <input type="number" id="f_stock" placeholder="0" min="0" value="0">
+        </div>
+        <div class="form-group">
+          <label>单位 <span class="required">*</span></label>
+          <input type="text" id="f_unit" placeholder="支/台/把/箱">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>安全库存</label>
+          <input type="number" id="f_minStock" placeholder="0" min="0" value="0">
+        </div>
+        <div class="form-group">
+          <label>单价（元）</label>
+          <input type="number" id="f_price" placeholder="0.00" min="0" step="0.01">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>存放位置</label>
+        <input type="text" id="f_location" placeholder="如：3楼文具柜A-2">
+      </div>
+      <div class="form-group">
+        <label>备注</label>
+        <textarea id="f_remark" placeholder="品牌、规格等..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-blue" onclick="saveItem()" id="saveBtn">💾 保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">⏳ 正在保存...</div>
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Socket.io 客户端 -->
+<script src="/socket.io/socket.io.js"></script>
+<script>
+// ===== 分类配置 =====
+const CATEGORIES = [
+  { code: 'WJ', name: '文具',       icon: '✏️', cls: 'cat-wj' },
+  { code: 'DZ', name: '电子产品',   icon: '💻', cls: 'cat-dz' },
+  { code: 'ZY', name: '桌椅',       icon: '🪑', cls: 'cat-zy' },
+  { code: 'HC', name: '办公耗材',   icon: '🖨️', cls: 'cat-hc' },
+  { code: 'QJ', name: '清洁用品',   icon: '🧹', cls: 'cat-qj' },
+  { code: 'AF', name: '安全防护',   icon: '🦺', cls: 'cat-af' },
+  { code: 'CW', name: '茶水间用品', icon: '☕', cls: 'cat-cw' },
+  { code: 'WL', name: '网络设备',   icon: '📡', cls: 'cat-wl' },
+];
+const CAT_MAP = Object.fromEntries(CATEGORIES.map(c => [c.code, c]));
+
+// ===== 状态 =====
+let items = [];
+let editingId = null;
+let sortField = 'id';
+let sortDir = 'asc';
+let currentPage = 1;
+const PAGE_SIZE = 10;
+let activeFilter = '';
+
+// ===== Socket.io 实时连接 =====
+const socket = io();
+
+socket.on('connect', () => {
+  document.getElementById('connDot').classList.remove('off');
+  document.getElementById('connText').textContent = '已连接';
+});
+
+socket.on('disconnect', () => {
+  document.getElementById('connDot').classList.add('off');
+  document.getElementById('connText').textContent = '已断开';
+});
+
+// 收到数据更新（任何人改了数据，所有人自动刷新）
+socket.on('itemsUpdated', (data) => {
+  items = data;
+  renderStats();
+  renderTable();
+});
+
+// ===== API 调用 =====
+async function apiAdd(item) {
+  const res = await fetch('/api/items', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(item)
+  });
+  if (!res.ok) throw new Error((await res.json()).error || '添加失败');
+  return res.json();
+}
+
+async function apiUpdate(id, item) {
+  const res = await fetch(`/api/items/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(item)
+  });
+  if (!res.ok) throw new Error((await res.json()).error || '修改失败');
+  return res.json();
+}
+
+async function apiDelete(id) {
+  const res = await fetch(`/api/items/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error((await res.json()).error || '删除失败');
+  return res.json();
+}
+
+async function apiAdjustStock(id, stock) {
+  const res = await fetch(`/api/items/${id}/stock`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ stock })
+  });
+  if (!res.ok) throw new Error((await res.json()).error || '调整失败');
+  return res.json();
+}
+
+function generateId(category) {
+  const prefix = category + '-';
+  let maxNum = 0;
+  items.forEach(it => {
+    if (it.id && it.id.startsWith(prefix)) {
+      const num = parseInt(it.id.slice(prefix.length));
+      if (!isNaN(num) && num > maxNum) maxNum = num;
+    }
+  });
+  return prefix + String(maxNum + 1).padStart(3, '0');
+}
+
+function getStockStatus(item) {
+  if (item.stock <= 0) return { type:'low',  label:'🔴 缺货',  cls:'stock-low' };
+  if (item.stock <= item.minStock) return { type:'low',  label:'🔴 不足', cls:'stock-low' };
+  if (item.stock <= item.minStock * 1.5) return { type:'warn', label:'⚠️ 偏低', cls:'stock-warn' };
+  return { type:'ok', label:'✅ 充足', cls:'stock-ok' };
+}
+
+// ===== 渲染 =====
+function renderStats() {
+  const grid = document.getElementById('statsGrid');
+  const totalValue = items.reduce((s,it) => s + (it.price||0) * it.stock, 0);
+  const lowCount = items.filter(it => getStockStatus(it).type !== 'ok').length;
+
+  let cards = [{
+    code: '', name: '全部物资', icon: '📊', cls: 'cat-all',
+    count: items.length, sub: `¥${totalValue.toLocaleString()}`
+  }];
+
+  CATEGORIES.forEach(cat => {
+    const catItems = items.filter(it => it.category === cat.code);
+    const catValue = catItems.reduce((s,it) => s + (it.price||0)*it.stock, 0);
+    cards.push({
+      code: cat.code, name: cat.name, icon: cat.icon, cls: cat.cls,
+      count: catItems.length,
+      sub: catItems.length > 0 ? `¥${catValue.toLocaleString()}` : '暂无'
+    });
+  });
+
+  cards.push({
+    code: '__low', name: '库存预警', icon: '⚠️', cls: 'cat-af',
+    count: lowCount, sub: lowCount > 0 ? '需补充' : '正常'
+  });
+
+  grid.innerHTML = cards.map(c => `
+    <div class="stat-card ${activeFilter===c.code ? 'active':''}" onclick="filterByCard('${c.code}')">
+      <div class="stat-icon ${c.cls}">${c.icon}</div>
+      <div class="stat-label">${c.name}</div>
+      <div class="stat-value">${c.count}</div>
+      <div class="stat-sub">${c.sub}</div>
+    </div>
+  `).join('');
+}
+
+function getFiltered() {
+  let result = [...items];
+  const search = document.getElementById('searchInput').value.trim().toLowerCase();
+  const cat = document.getElementById('filterCategory').value;
+  const status = document.getElementById('filterStatus').value;
+
+  if (activeFilter === '__low') result = result.filter(it => getStockStatus(it).type !== 'ok');
+  else if (activeFilter) result = result.filter(it => it.category === activeFilter);
+  if (cat) result = result.filter(it => it.category === cat);
+  if (status) result = result.filter(it => getStockStatus(it).type === status);
+  if (search) {
+    result = result.filter(it =>
+      it.id.toLowerCase().includes(search) ||
+      it.name.toLowerCase().includes(search) ||
+      (it.location||'').toLowerCase().includes(search) ||
+      (it.remark||'').toLowerCase().includes(search)
+    );
+  }
+
+  result.sort((a,b) => {
+    let va = a[sortField], vb = b[sortField];
+    if (typeof va === 'string') va = va.toLowerCase();
+    if (typeof vb === 'string') vb = vb.toLowerCase();
+    if (va < vb) return sortDir==='asc' ? -1 : 1;
+    if (va > vb) return sortDir==='asc' ? 1 : -1;
+    return 0;
+  });
+  return result;
+}
+
+function sortBy(field) {
+  if (sortField === field) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  else { sortField = field; sortDir = 'asc'; }
+  renderTable();
+}
+
+function filterByCard(code) {
+  activeFilter = activeFilter === code ? '' : code;
+  currentPage = 1;
+  renderStats();
+  renderTable();
+}
+
+function resetFilters() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('filterCategory').value = '';
+  document.getElementById('filterStatus').value = '';
+  activeFilter = '';
+  currentPage = 1;
+  renderStats();
+  renderTable();
+}
+
+function renderTable() {
+  const filtered = getFiltered();
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageData = filtered.slice(start, start + PAGE_SIZE);
+
+  const tbody = document.getElementById('tableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="9">
+      <div class="empty-icon">📭</div>
+      <div>暂无符合条件的物资</div>
+    </td></tr>`;
+  } else {
+    tbody.innerHTML = pageData.map(it => {
+      const cat = CAT_MAP[it.category] || {name:'未知', cls:'cat-all', icon:'❓'};
+      const st = getStockStatus(it);
+      return `<tr>
+        <td class="num-cell">${it.id}</td>
+        <td style="font-weight:600">${escapeHtml(it.name)}</td>
+        <td><span class="badge ${cat.cls}">${cat.icon} ${cat.name}</span></td>
+        <td class="${st.cls}">${it.stock}</td>
+        <td>${escapeHtml(it.unit||'')}</td>
+        <td>${escapeHtml(it.location||'—')}</td>
+        <td class="${st.cls}" style="font-size:13px">${st.label}</td>
+        <td style="color:var(--gray-500);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(it.remark||'')}">${escapeHtml(it.remark||'—')}</td>
+        <td style="text-align:center;white-space:nowrap">
+          <button class="btn-icon" onclick="openEditModal('${it.id}')" title="编辑">✏️</button>
+          <button class="btn-icon" onclick="adjustStock('${it.id}')" title="调库存">📊</button>
+          <button class="btn-icon danger" onclick="deleteItem('${it.id}')" title="删除">🗑️</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  const pg = document.getElementById('pagination');
+  pg.innerHTML = `
+    <div class="pagination-info">共 <strong>${filtered.length}</strong> 条 · 第 ${currentPage}/${totalPages} 页</div>
+    <div class="pagination-btns">
+      <button class="page-btn" ${currentPage<=1?'disabled':''} onclick="goPage(1)">⏮</button>
+      <button class="page-btn" ${currentPage<=1?'disabled':''} onclick="goPage(${currentPage-1})">◀</button>
+      ${renderPageBtns(currentPage, totalPages)}
+      <button class="page-btn" ${currentPage>=totalPages?'disabled':''} onclick="goPage(${currentPage+1})">▶</button>
+      <button class="page-btn" ${currentPage>=totalPages?'disabled':''} onclick="goPage(${totalPages})">⏭</button>
+    </div>
+  `;
+}
+
+function renderPageBtns(cur, total) {
+  let btns = [];
+  let start = Math.max(1, cur - 2);
+  let end = Math.min(total, start + 4);
+  start = Math.max(1, end - 4);
+  for (let i = start; i <= end; i++)
+    btns.push(`<button class="page-btn ${i===cur?'active':''}" onclick="goPage(${i})">${i}</button>`);
+  return btns.join('');
+}
+
+function goPage(p) { currentPage = p; renderTable(); }
+
+// ===== 模态框 =====
+function initCategorySelects() {
+  const opts = CATEGORIES.map(c => `<option value="${c.code}">${c.icon} ${c.name}（${c.code}）</option>`).join('');
+  document.getElementById('filterCategory').innerHTML = '<option value="">全部分类</option>' + opts;
+  document.getElementById('f_category').innerHTML = '<option value="">请选择分类</option>' + opts;
+}
+
+function updateNumPreview() {
+  const cat = document.getElementById('f_category').value;
+  const preview = document.getElementById('numPreview');
+  if (!cat) { preview.textContent = '—'; return; }
+  preview.textContent = generateId(cat);
+}
+
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = '➕ 添加物资';
+  document.getElementById('f_category').value = '';
+  document.getElementById('f_category').disabled = false;
+  document.getElementById('f_name').value = '';
+  document.getElementById('f_stock').value = '0';
+  document.getElementById('f_unit').value = '';
+  document.getElementById('f_minStock').value = '0';
+  document.getElementById('f_price').value = '';
+  document.getElementById('f_location').value = '';
+  document.getElementById('f_remark').value = '';
+  updateNumPreview();
+  document.getElementById('modal').classList.add('show');
+}
+
+function openEditModal(id) {
+  const item = items.find(it => it.id === id);
+  if (!item) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = '✏️ 编辑物资';
+  document.getElementById('f_category').value = item.category;
+  document.getElementById('f_category').disabled = true;
+  document.getElementById('f_name').value = item.name;
+  document.getElementById('f_stock').value = item.stock;
+  document.getElementById('f_unit').value = item.unit || '';
+  document.getElementById('f_minStock').value = item.minStock || 0;
+  document.getElementById('f_price').value = item.price || '';
+  document.getElementById('f_location').value = item.location || '';
+  document.getElementById('f_remark').value = item.remark || '';
+  document.getElementById('numPreview').textContent = item.id;
+  document.getElementById('modal').classList.add('show');
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('show'); }
+
+async function saveItem() {
+  const category = document.getElementById('f_category').value;
+  const name = document.getElementById('f_name').value.trim();
+  const stock = parseInt(document.getElementById('f_stock').value) || 0;
+  const unit = document.getElementById('f_unit').value.trim();
+  const minStock = parseInt(document.getElementById('f_minStock').value) || 0;
+  const price = parseFloat(document.getElementById('f_price').value) || 0;
+  const location = document.getElementById('f_location').value.trim();
+  const remark = document.getElementById('f_remark').value.trim();
+
+  if (!category) { showToast('请选择分类', 'error'); return; }
+  if (!name) { showToast('请输入名称', 'error'); return; }
+  if (!unit) { showToast('请输入单位', 'error'); return; }
+
+  const saveBtn = document.getElementById('saveBtn');
+  saveBtn.disabled = true;
+  saveBtn.textContent = '⏳ 保存中...';
+
+  try {
+    if (editingId) {
+      await apiUpdate(editingId, { name, stock, unit, minStock, price, location, remark });
+      showToast('✅ 修改成功，已同步');
+    } else {
+      const result = await apiAdd({ name, category, stock, unit, minStock, price, location, remark });
+      showToast(`✅ 添加成功！编号: ${result.id}`);
+    }
+    closeModal();
+  } catch(e) {
+    showToast('❌ ' + e.message, 'error');
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = '💾 保存';
+  }
+}
+
+async function deleteItem(id) {
+  const item = items.find(it => it.id === id);
+  if (!item) return;
+  if (!confirm(`确定删除「${item.id} ${item.name}」吗？`)) return;
+  try {
+    await apiDelete(id);
+    showToast('🗑️ 已删除，已同步');
+  } catch(e) {
+    showToast('❌ ' + e.message, 'error');
+  }
+}
+
+async function adjustStock(id) {
+  const item = items.find(it => it.id === id);
+  if (!item) return;
+  const input = prompt(`调整「${item.name}」库存\n当前: ${item.stock} ${item.unit}\n输入新数量（+5 增，-3 减）:`);
+  if (input === null) return;
+  const trimmed = input.trim();
+  let newStock;
+  if (trimmed.startsWith('+') || trimmed.startsWith('-')) {
+    newStock = item.stock + (parseInt(trimmed) || 0);
+  } else {
+    newStock = parseInt(trimmed) || 0;
+  }
+  if (newStock < 0) newStock = 0;
+  try {
+    await apiAdjustStock(id, newStock);
+    showToast(`📊 库存已更新为 ${newStock} ${item.unit}`);
+  } catch(e) {
+    showToast('❌ ' + e.message, 'error');
+  }
+}
+
+// ===== 导出 =====
+function exportData() {
+  if (items.length === 0) { showToast('暂无数据', 'error'); return; }
+  const headers = ['编号','名称','分类','库存','单位','安全库存','单价','位置','备注'];
+  const rows = items.map(it => [
+    it.id, it.name, CAT_MAP[it.category]?.name || it.category,
+    it.stock, it.unit, it.minStock, it.price||0, it.location||'', it.remark||''
+  ]);
+  let csv = '\uFEFF' + headers.join(',') + '\n';
+  rows.forEach(r => { csv += r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',') + '\n'; });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `物资统计_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 已导出');
+}
+
+// ===== 工具 =====
+function showToast(msg, type='success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = msg;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s';
+    setTimeout(() => toast.remove(), 300);
+  }, 2500);
+}
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===== 初始化 =====
+initCategorySelects();
+renderStats();
+renderTable();
+
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>

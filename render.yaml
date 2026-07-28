@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: inventory-app
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/items
+    envVars:
+      - key: NODE_VERSION
+        value: 18.0.0
